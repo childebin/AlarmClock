@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Custom RemoteViews content view for reminder-type notifications (pre-alarm "即将响起" and
+     post-snooze "已贪睡"): app icon + title/subtitle + one action button. Both callers override
+     the texts through RemoteViews. Must stay compact: Android 12+ clamps collapsed notifications
+     to ~64dp, and anything taller gets clipped away before the user expands the notification. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp">
+
+    <ImageView
+        android:id="@+id/app_icon"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginEnd="8dp"
+        android:src="@mipmap/ic_launcher"
+        android:contentDescription="@null" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginEnd="8dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="闹钟即将响起"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textColor="@color/notification_text" />
+
+        <TextView
+            android:id="@+id/text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:alpha="0.7"
+            android:textSize="12sp"
+            android:textColor="@color/notification_text" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/btn_cancel"
+        style="@style/NotificationActionButton"
+        android:layout_marginStart="0dp"
+        android:text="关闭闹钟" />
+</LinearLayout>

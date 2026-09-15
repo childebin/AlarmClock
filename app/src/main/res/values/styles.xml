@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pill button for the alarm notification's custom RemoteViews layout.
+         RemoteViews are inflated without the app theme, so every attribute must be an explicit
+         resource reference - theme attributes (?attr/...) do not resolve there. -->
+    <style name="NotificationActionButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:minWidth">60dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/notification_text</item>
+        <item name="android:background">@drawable/notification_button_bg</item>
+    </style>
+</resources>
