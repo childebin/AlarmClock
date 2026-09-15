@@ -12,23 +12,31 @@ A feature-rich Android alarm clock app with Chinese holiday awareness.
 
 ## Features
 
-- Create / edit / delete alarms
+- Create / edit / delete alarms, with an optional "delete after ringing"
 - Flexible multi-condition repeat rules (workday, holiday, N days before holiday, day of week, shift work, with ring/not-ring and AND/OR logic)
 - Chinese holiday awareness (online sync + weekend fallback)
+- Pre-alarm notification 30 minutes ahead, with a "cancel this alarm" action
+- Ringing screen: quick snooze (1/5/10/20 min plus the alarm's own length), volume-key snooze, auto-snooze when the countdown expires, auto-dismiss after 3 snoozes
 - Gradual volume increase (toggleable)
-- Snooze (configurable duration)
+- Snooze (configurable duration, per alarm)
 - Vibration toggle
 - Theme switching (System / Light / Dark)
 - Batch enable / disable all alarms
-- Auto-restore alarm schedule after device reboot
+- Auto-restore schedules on boot, on app update, and at every app launch
 
 ## Permissions
 
 | Permission | Purpose |
 |---|---|
-| Exact Alarm | Trigger alarms precisely |
-| Notifications | Show alarm notification with controls |
-| Boot Completed | Restore alarm schedule after reboot |
+| Exact Alarm `SCHEDULE_EXACT_ALARM` / `USE_EXACT_ALARM` | Trigger alarms precisely, without system power-saving delays |
+| Notifications `POST_NOTIFICATIONS` | Ringing, pre-alarm and snooze alerts; heads-up must be allowed to show on the lock screen |
+| Full-screen intent `USE_FULL_SCREEN_INTENT` | Bring up the ringing screen directly |
+| Foreground service `FOREGROUND_SERVICE(_SPECIAL_USE)` | Keep the ringtone playing while the alarm rings |
+| Vibration `VIBRATE` | Vibrate while ringing |
+| Boot Completed `RECEIVE_BOOT_COMPLETED` | Restore alarm schedules after reboot or app update |
+| Wake lock `WAKE_LOCK` | Keep the screen awake while ringing |
+| Ignore battery optimizations `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Prompt the user to whitelist the app so OEM background cleaners cannot silently kill alarms |
+| Network `INTERNET` | Sync holiday data |
 
 ## Holiday Data Sources
 
@@ -75,11 +83,17 @@ The holiday information and holiday-based alarm scheduling features provided by 
 
 ## Build
 
+| Requirement | Version |
+|---|---|
+| JDK | 17 |
+| Android SDK | compileSdk 35 |
+| Minimum runtime | Android 8.0 (API 26) |
+
 ```bash
 ./gradlew assembleDebug
 ```
 
-APK output: `app/build/outputs/apk/debug/`
+APK output: `app/build/outputs/apk/debug/`. A timestamped copy named `AlarmClock_debug_<yyyyMMdd_HHmmss>.apk` is placed alongside it so builds stay distinguishable.
 
 ## License
 
