@@ -1,11 +1,19 @@
+# ── 通用 ──
 *.iml
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+*.hprof
+local.properties
+
+# ── Android / Gradle ──
 .gradle/
 .kotlin/
-.idea/
-app/build/
 build/
-local.properties
-*.log
+captures/
+.externalNativeBuild/
+.cxx/
 *.class
 *.dex
 *.apk
@@ -13,9 +21,15 @@ local.properties
 *.aab
 *.jks
 *.keystore
-.DS_Store
-Thumbs.db
-captures/
-.externalNativeBuild/
-.cxx/
-*.hprof
+
+# ── HarmonyOS / DevEco Studio ──
+.hvigor/
+.hvigor-cache/
+oh_modules/
+.appanalyzer/
+.test/
+.clangd
+.clang-format
+.clang-tidy
+*.har
+*.hap

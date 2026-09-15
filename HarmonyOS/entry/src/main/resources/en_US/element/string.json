@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Alarm clock entry module"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Alarm clock app entry"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "AlarmClock"
+    }
+  ]
+}

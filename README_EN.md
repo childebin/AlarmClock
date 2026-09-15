@@ -4,6 +4,14 @@ A feature-rich Android alarm clock app with Chinese holiday awareness.
 
 *[中文版](README.md)*
 
+## Repository Layout
+
+```
+AlarmClock/
+├── Android/     Android version (Kotlin + Compose, working)
+└── HarmonyOS/   HarmonyOS NEXT version (project skeleton only)
+```
+
 ## Tech Stack
 
 - Kotlin + Jetpack Compose + Material 3
@@ -90,10 +98,13 @@ The holiday information and holiday-based alarm scheduling features provided by 
 | Minimum runtime | Android 8.0 (API 26) |
 
 ```bash
+cd Android
 ./gradlew assembleDebug
 ```
 
-APK output: `app/build/outputs/apk/debug/`. A timestamped copy named `AlarmClock_debug_<yyyyMMdd_HHmmss>.apk` is placed alongside it so builds stay distinguishable.
+APK output: `Android/app/build/outputs/apk/debug/`. A timestamped copy named `AlarmClock_debug_<yyyyMMdd_HHmmss>.apk` is placed alongside it so builds stay distinguishable.
+
+The HarmonyOS version requires DevEco Studio — see [`HarmonyOS/README.md`](HarmonyOS/README.md).
 
 ## License
 

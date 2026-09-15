@@ -4,6 +4,14 @@
 
 *[English](README_EN.md)*
 
+## 仓库结构
+
+```
+AlarmClock/
+├── Android/      Android 版本（Kotlin + Compose，当前可用）
+└── HarmonyOS/    鸿蒙 NEXT 版本（仅工程骨架，业务代码待实现）
+```
+
 ## 技术栈
 
 - Kotlin + Jetpack Compose + Material 3
@@ -90,10 +98,13 @@
 | 最低运行版本 | Android 8.0 (API 26) |
 
 ```bash
+cd Android
 ./gradlew assembleDebug
 ```
 
-APK 输出路径：`app/build/outputs/apk/debug/`，同时会在同目录复制一份带时间戳的 `AlarmClock_debug_<yyyyMMdd_HHmmss>.apk`，便于区分历史版本。
+APK 输出路径：`Android/app/build/outputs/apk/debug/`，同时会在同目录复制一份带时间戳的 `AlarmClock_debug_<yyyyMMdd_HHmmss>.apk`，便于区分历史版本。
+
+鸿蒙版本需要 DevEco Studio，构建方式见 [`HarmonyOS/README.md`](HarmonyOS/README.md)。
 
 ## 开源协议
 
