@@ -23,4 +23,22 @@ interface AlarmDao {
 
     @Query("SELECT * FROM alarms WHERE id = :id")
     suspend fun getById(id: Long): Alarm?
+
+    /** Bulk insert used by backup import. Returns the auto-generated ids, in input order. */
+    @Insert
+    suspend fun insertAll(alarms: List<Alarm>): List<Long>
+
+    @Query("DELETE FROM alarms")
+    suspend fun deleteAll()
+
+    /**
+     * Swap the whole table for [alarms]. Transactional so that a crash midway through an import
+     * cannot leave the user with an empty table - the delete and the insert either both happen or
+     * neither does.
+     */
+    @Transaction
+    suspend fun replaceAll(alarms: List<Alarm>) {
+        deleteAll()
+        insertAll(alarms)
+    }
 }

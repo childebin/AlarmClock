@@ -31,8 +31,11 @@ class AlarmReceiver : BroadcastReceiver() {
             if (alarmId >= 0) {
                 val pendingResult = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
-                    try { AlarmScheduler.rescheduleAfterFiring(context, alarmId) }
-                    finally { pendingResult.finish() }
+                    try {
+                        // skipCurrent: the occurrence this reminder announced has not rung yet, so
+                        // "next from now" would re-arm the very one the user just dismissed.
+                        AlarmScheduler.rescheduleAfterFiring(context, alarmId, skipCurrent = true)
+                    } finally { pendingResult.finish() }
                 }
             }
             AlarmNotifications.cancelPreAlarmHint(context, alarmId)
@@ -57,6 +60,9 @@ class AlarmReceiver : BroadcastReceiver() {
         AlarmNotifications.ensureChannel(context)
         // A snooze hint, if one is up, has served its purpose now that the alarm rings again.
         AlarmNotifications.cancelSnoozeHint(context, alarmId)
+        // Same for the 30-minute reminder: the alarm it announced is ringing right now, so leaving
+        // "将在 30 分钟后响铃" in the shade would contradict what the user is hearing.
+        AlarmNotifications.cancelPreAlarmHint(context, alarmId)
         context.getSystemService(NotificationManager::class.java).notify(
             AlarmNotifications.NOTIFICATION_ID,
             AlarmNotifications.buildRinging(context, alarmId, alarmLabel, snoozeCount)
@@ -92,7 +98,7 @@ class AlarmReceiver : BroadcastReceiver() {
         /** Tapping the pre-alarm reminder: clear it, leave the alarm itself scheduled. */
         const val ACTION_DISMISS_PRE_ALARM = "com.tanb.alarmclock.DISMISS_PRE_ALARM"
 
-        /** 关闭闹钟 on the pre-alarm reminder: skip this occurrence of the alarm. */
+        /** 跳过本次 on the pre-alarm reminder: skip this occurrence of the alarm. */
         const val ACTION_CANCEL_UPCOMING = "com.tanb.alarmclock.CANCEL_ALARM"
 
         /** Broadcast action from the snooze hint's 取消 button. */

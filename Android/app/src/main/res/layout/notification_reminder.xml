@@ -55,5 +55,5 @@
         android:id="@+id/btn_cancel"
         style="@style/NotificationActionButton"
         android:layout_marginStart="0dp"
-        android:text="关闭闹钟" />
+        android:text="跳过本次" />
 </LinearLayout>

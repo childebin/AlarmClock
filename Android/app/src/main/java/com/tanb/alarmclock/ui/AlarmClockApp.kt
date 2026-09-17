@@ -97,6 +97,11 @@ fun AlarmClockApp(
                 ThemePreferences.setLastSyncTime(context, now)
                 ThemePreferences.setLastSyncStatus(context, logs.joinToString("\n"))
                 alarmViewModel.refreshTriggerTimesNow()
+            },
+            onExportBackup = { uri -> alarmViewModel.exportBackup(uri) },
+            onReadBackup = { uri -> alarmViewModel.readBackup(uri) },
+            onImportAlarms = { alarms, replace ->
+                alarmViewModel.importAlarms(alarms, replace)
             }
         )
     }

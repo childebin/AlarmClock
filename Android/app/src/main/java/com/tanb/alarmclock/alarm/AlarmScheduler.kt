@@ -27,6 +27,25 @@ class AlarmScheduler(private val context: Context) {
     }
 
     /**
+     * Arm [alarm] for its occurrence *after* the one a reminder just announced, leaving the repeat
+     * rule untouched. This is what 「跳过本次」 on the pre-alarm reminder means.
+     *
+     * A plain [schedule] cannot do this: it asks for the next trigger from *now*, and while the
+     * reminder is on screen the announced occurrence is still in the future, so it computes that
+     * very occurrence and the alarm rings anyway. The occurrence to step over is therefore taken
+     * as the seed for the search.
+     */
+    suspend fun scheduleAfterSkipping(alarm: Alarm) {
+        // The reminder is posted 30 minutes ahead and is dropped the moment the alarm fires, so
+        // while it is on screen the occurrence it announced is still the next one from now.
+        val skipped = calculateNextTriggerTime(alarm)
+        cancel(alarm)
+        if (!alarm.enabled) return
+        setAlarmClock(calculateNextTriggerTime(alarm, skipped), createPendingIntent(alarm))
+        schedulePreAlarm(alarm, skipped)
+    }
+
+    /**
      * Schedule the ringing alarm via [AlarmManager.setAlarmClock]: the system never defers these,
      * they are exempt from the Doze rate limit, and they register as the device's next alarm.
      */
@@ -79,15 +98,21 @@ class AlarmScheduler(private val context: Context) {
         alarmManager.cancel(broadcastPendingIntent(alarmId.toInt() + SNOOZE_OFFSET))
     }
 
-    /** Schedule a pre-alarm notification 30 minutes before the alarm */
-    suspend fun schedulePreAlarm(alarm: Alarm) {
+    /**
+     * Schedule a pre-alarm notification 30 minutes before the alarm.
+     *
+     * [from] seeds the search for the next occurrence and defaults to now.
+     * [scheduleAfterSkipping] passes the occurrence it stepped over, so the reminder lands on the
+     * one after it rather than announcing the alarm the user just dismissed.
+     */
+    suspend fun schedulePreAlarm(alarm: Alarm, from: Long = System.currentTimeMillis()) {
         // One-time (and disabled) alarms get no reminder; drop one an earlier edit may have left
         // behind, otherwise a repeating alarm turned into a one-time alarm keeps announcing itself.
         if (!alarm.enabled || !hasRepeat(alarm)) {
             cancelPreAlarm(alarm.id)
             return
         }
-        val triggerTime = calculateNextTriggerTime(alarm)
+        val triggerTime = calculateNextTriggerTime(alarm, from)
         val preTime = triggerTime - 30 * 60 * 1000L
         if (preTime <= System.currentTimeMillis()) {
             cancelPreAlarm(alarm.id)
@@ -193,44 +218,59 @@ class AlarmScheduler(private val context: Context) {
                 (alarm.repeatConfig.isNotBlank() &&
                         RepeatConfigSerializer.isActive(RepeatConfigSerializer.parseConfig(alarm.repeatConfig)))
 
-    private suspend fun calculateNextTriggerTime(alarm: Alarm): Long {
+    /**
+     * The next time this alarm should ring, searching forward from [from] (default: now).
+     *
+     * [from] is a parameter because "next from now" and "next after the occurrence the user just
+     * skipped" are different questions, and only the caller knows which one it is asking.
+     */
+    private suspend fun calculateNextTriggerTime(
+        alarm: Alarm,
+        from: Long = System.currentTimeMillis()
+    ): Long {
         // Use new multi-condition logic if repeatConfig defines any active condition
         if (alarm.repeatConfig.isNotBlank() &&
             RepeatConfigSerializer.isActive(RepeatConfigSerializer.parseConfig(alarm.repeatConfig))
         ) {
-            return calculateNextByConditions(alarm)
+            return calculateNextByConditions(alarm, from)
         }
         // Legacy: single-flag repeat logic
-        return calculateNextByBitmask(alarm)
+        return calculateNextByBitmask(alarm, from)
     }
 
     /** New multi-condition repeat logic */
-    private suspend fun calculateNextByConditions(alarm: Alarm): Long {
+    private suspend fun calculateNextByConditions(alarm: Alarm, from: Long): Long {
         val config = RepeatConfigSerializer.parseConfig(alarm.repeatConfig)
         val conditions = config.conditions.filter { it.mode != "IGNORE" }
         if (conditions.isEmpty()) {
             // No conditions = one-time alarm, return today's time (or tomorrow if passed)
-            val now = Calendar.getInstance()
+            val now = Calendar.getInstance().apply { timeInMillis = from }
             val triggerCal = Calendar.getInstance().apply {
                 set(Calendar.HOUR_OF_DAY, alarm.hour)
                 set(Calendar.MINUTE, alarm.minute)
                 set(Calendar.SECOND, 0)
                 set(Calendar.MILLISECOND, 0)
             }
-            if (triggerCal.timeInMillis <= now.timeInMillis) {
+            // A loop rather than a single step: `from` can be a whole day ahead of the calendar the
+            // search starts from - an alarm just after midnight, skipped from its reminder the
+            // previous evening - and one step would land back on the occurrence being skipped.
+            while (triggerCal.timeInMillis <= now.timeInMillis) {
                 triggerCal.add(Calendar.DAY_OF_MONTH, 1)
+                triggerCal.set(Calendar.HOUR_OF_DAY, alarm.hour)
+                triggerCal.set(Calendar.MINUTE, alarm.minute)
+                triggerCal.set(Calendar.SECOND, 0)
             }
             return triggerCal.timeInMillis
         }
 
-        val now = Calendar.getInstance()
+        val now = Calendar.getInstance().apply { timeInMillis = from }
         val triggerCal = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, alarm.hour)
             set(Calendar.MINUTE, alarm.minute)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }
-        if (triggerCal.timeInMillis <= now.timeInMillis) {
+        while (triggerCal.timeInMillis <= now.timeInMillis) {
             triggerCal.add(Calendar.DAY_OF_MONTH, 1)
             triggerCal.set(Calendar.HOUR_OF_DAY, alarm.hour)
             triggerCal.set(Calendar.MINUTE, alarm.minute)
@@ -292,8 +332,8 @@ class AlarmScheduler(private val context: Context) {
     }
 
     /** Legacy single-flag repeat logic (kept intact for backward compat) */
-    private suspend fun calculateNextByBitmask(alarm: Alarm): Long {
-        val now = Calendar.getInstance()
+    private suspend fun calculateNextByBitmask(alarm: Alarm, from: Long): Long {
+        val now = Calendar.getInstance().apply { timeInMillis = from }
         val triggerCal = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, alarm.hour)
             set(Calendar.MINUTE, alarm.minute)
@@ -310,8 +350,11 @@ class AlarmScheduler(private val context: Context) {
         val hasDayMask = (alarm.repeatDays and 0x7F) != 0
         val offset = if (alarm.repeatOffset > 0) alarm.repeatOffset else 1
 
-        // If alarm time has passed today, start checking from tomorrow
-        if (triggerCal.timeInMillis <= now.timeInMillis) {
+        // If alarm time has passed today, start checking from tomorrow. A loop rather than a single
+        // step: `from` can be a whole day ahead of the calendar the search starts from - an alarm
+        // just after midnight, skipped from its reminder the previous evening - and one step would
+        // land back on the occurrence being skipped.
+        while (triggerCal.timeInMillis <= now.timeInMillis) {
             triggerCal.add(Calendar.DAY_OF_MONTH, 1)
             triggerCal.set(Calendar.HOUR_OF_DAY, alarm.hour)
             triggerCal.set(Calendar.MINUTE, alarm.minute)
@@ -379,8 +422,15 @@ class AlarmScheduler(private val context: Context) {
         const val SHOW_INTENT_REQUEST_CODE = 10001
         const val MAX_SNOOZE_COUNT = 3
 
-        /** Re-schedule alarm after firing (called from AlarmReceiver) */
-        suspend fun rescheduleAfterFiring(context: Context, alarmId: Long) {
+        /**
+         * Re-schedule alarm after firing (called from AlarmReceiver).
+         *
+         * [skipCurrent] means the user dismissed the reminder for the *upcoming* occurrence and
+         * wants that one occurrence skipped - the alarm has not rung yet, so re-arming "next from
+         * now" would compute the very occurrence being skipped. It only applies to repeating alarms;
+         * a one-time alarm has no next occurrence to move on to.
+         */
+        suspend fun rescheduleAfterFiring(context: Context, alarmId: Long, skipCurrent: Boolean = false) {
             val dao = AlarmDatabase.getInstance(context).alarmDao()
             val alarm = dao.getById(alarmId) ?: return
             if (alarm.deleteAfterRing) {
@@ -391,7 +441,9 @@ class AlarmScheduler(private val context: Context) {
             }
             val scheduler = AlarmScheduler(context)
             if (scheduler.hasRepeat(alarm)) {
-                scheduler.schedule(alarm) // also schedules pre-alarm
+                // also schedules the pre-alarm either way
+                if (skipCurrent) scheduler.scheduleAfterSkipping(alarm)
+                else scheduler.schedule(alarm)
             } else {
                 dao.update(alarm.copy(enabled = false))
                 scheduler.cancelPreAlarm(alarmId)

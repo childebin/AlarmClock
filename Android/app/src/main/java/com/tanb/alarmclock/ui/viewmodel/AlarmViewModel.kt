@@ -1,16 +1,19 @@
 package com.tanb.alarmclock.ui.viewmodel
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.tanb.alarmclock.alarm.AlarmScheduler
 import com.tanb.alarmclock.data.Alarm
+import com.tanb.alarmclock.data.AlarmBackup
 import com.tanb.alarmclock.data.AlarmDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 class AlarmViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = AlarmDatabase.getInstance(application).alarmDao()
@@ -113,4 +116,50 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
             callback(dao.getById(id))
         }
     }
+
+    // ───────────────────────── Backup ─────────────────────────
+
+    /** Writes every alarm, disabled ones included, to [uri]. Returns how many were written. */
+    suspend fun exportBackup(uri: Uri): Int = withContext(Dispatchers.IO) {
+        val all = dao.getAllOnce()
+        val text = AlarmBackup.encode(all)
+        val resolver = getApplication<Application>().contentResolver
+        // "wt" truncates. Plain "w" is not guaranteed to on every provider, which would leave the
+        // tail of a longer previous export behind the new one.
+        val stream = resolver.openOutputStream(uri, "wt") ?: throw IOException("无法写入所选文件")
+        stream.use { out -> out.bufferedWriter(Charsets.UTF_8).use { it.write(text) } }
+        all.size
+    }
+
+    /** Reads and validates a backup file. Throws [com.tanb.alarmclock.data.BackupFormatException]
+     *  when the file is not one of ours. */
+    suspend fun readBackup(uri: Uri): List<Alarm> = withContext(Dispatchers.IO) {
+        val resolver = getApplication<Application>().contentResolver
+        val stream = resolver.openInputStream(uri) ?: throw IOException("无法读取所选文件")
+        val text = stream.use { input -> input.bufferedReader(Charsets.UTF_8).readText() }
+        AlarmBackup.decode(text)
+    }
+
+    /**
+     * Imports [alarms], either appending to the existing ones or replacing them.
+     *
+     * Replacing must cancel each existing alarm *before* deleting its row. The receiver rings
+     * straight from the Intent's extras and never looks the alarm up again, so a row deleted
+     * without being cancelled goes on ringing as a phantom.
+     *
+     * Imported alarms are new rows with fresh auto-generated ids, so nothing is armed for them
+     * until [AlarmScheduler.rescheduleAll] runs - without it they would show up in the list and
+     * never ring.
+     */
+    suspend fun importAlarms(alarms: List<Alarm>, replaceExisting: Boolean): Int =
+        withContext(Dispatchers.IO) {
+            if (replaceExisting) {
+                dao.getAllOnce().forEach { scheduler.cancel(it) }
+                dao.replaceAll(alarms)
+            } else {
+                dao.insertAll(alarms)
+            }
+            AlarmScheduler.rescheduleAll(getApplication())
+            alarms.size
+        }
 }
