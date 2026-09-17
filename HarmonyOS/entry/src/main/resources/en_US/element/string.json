@@ -11,6 +11,14 @@
     {
       "name": "EntryAbility_label",
       "value": "AlarmClock"
+    },
+    {
+      "name": "reason_agent_reminder",
+      "value": "Registers alarms with the system reminder service so they ring on time in the background"
+    },
+    {
+      "name": "reason_internet",
+      "value": "Fetches public holiday and make-up workday data to decide when workday alarms should ring"
     }
   ]
 }

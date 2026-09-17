@@ -11,6 +11,14 @@
     {
       "name": "EntryAbility_label",
       "value": "闹钟"
+    },
+    {
+      "name": "reason_agent_reminder",
+      "value": "用于把闹钟注册到系统提醒服务，应用不在前台时也能准时响铃"
+    },
+    {
+      "name": "reason_internet",
+      "value": "用于拉取节假日与调休数据，判断工作日闹钟该在哪天响"
     }
   ]
 }

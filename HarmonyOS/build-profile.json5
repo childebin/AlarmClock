@@ -1,11 +1,33 @@
 {
   "app": {
-    "signingConfigs": [],
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\tanb\\.ohos\\config\\default_HarmonyOS_6fLipi2BJCadYYqsLbJY_GQXRu6B0qr-8unmK4df0IA=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "000000197504D3A431F09B51C1C8EDCC7DFCA30C068BA95093B26D1E394B74B1781996DC6031586542",
+          "profile": "C:\\Users\\tanb\\.ohos\\config\\default_HarmonyOS_6fLipi2BJCadYYqsLbJY_GQXRu6B0qr-8unmK4df0IA=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\tanb\\.ohos\\config\\default_HarmonyOS_6fLipi2BJCadYYqsLbJY_GQXRu6B0qr-8unmK4df0IA=.p12",
+          "storePassword": "0000001923075B40BF60BD57375DBDD4C57ADFD18DF66FCD624CA1EF79897927892BFD7F2DB9CAB468"
+        }
+      }
+    ],
     "products": [
       {
         "name": "default",
-        "compatibleSdkVersion": "5.0.0(12)",
-        "runtimeOS": "HarmonyOS"
+        "signingConfig": "default",
+        "targetSdkVersion": "26.0.0",
+        "compatibleSdkVersion": "26.0.0",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
       }
     ],
     "buildModeSet": [

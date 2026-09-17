@@ -1,6 +1,11 @@
 {
-  "modelVersion": "5.0.0",
+  "modelVersion": "6.0.0",
   "description": "Android 闹钟应用的鸿蒙版本",
-  "dependencies": {},
-  "devDependencies": {}
+  "dependencies": {
+  },
+  "devDependencies": {
+    "@ohos/hypium": "1.0.24",
+    // 仓库里只有 1.0.0 / 1.0.0-rc，模板写的 1.0.1 并不存在
+    "@ohos/hamock": "1.0.0"
+  }
 }
